@@ -1,10 +1,16 @@
 import math
+
+from tqdm import tqdm
 from collections import defaultdict, Counter
+
+from src.models import BM25Data
 
 
 class BM25:
     def __init__(self, k1: float = 1.2, b: float = 0.75) -> None:
+        # Saturation knob to avoid repetition
         self.k1 = k1
+        # Length Normalization knob
         self.b = b
         self.doc_lengths: list[int] = []
         self.avgdl: float = 0
@@ -16,14 +22,17 @@ class BM25:
         self.idf: dict[str, float] = {}
 
     def index(self, corpus_tokens: list[list[str]]) -> None:
-        """Build the BM25 index from a list of documents."""
-        for doc_id, tokens in enumerate(corpus_tokens):
+        """Build the BM25 index in memory from a list of documents."""
+        for doc_id, tokens in tqdm(enumerate(corpus_tokens),
+                                   desc="Unpacking Corpus..."):
             self.doc_lengths.append(len(tokens))
 
             # Count term frequencies in this document
             term_freq = Counter(tokens)
 
-            for term, tf in term_freq.items():
+            for term, tf in tqdm(term_freq.items(),
+                                 desc="Calculating doc_freq and "
+                                 "inverted_index..."):
                 self.doc_freq[term] += 1
                 self.inverted_index[term].append((doc_id, tf))
 
@@ -32,7 +41,8 @@ class BM25:
             raise ValueError("[ERROR] Nothing to index")
         self.avgdl = sum(self.doc_lengths) / len(self.doc_lengths)
 
-        for term, freq in self.doc_freq.items():
+        for term, freq in tqdm(self.doc_freq.items(),
+                               desc="Filling idf dict..."):
             self.idf[term] = math.log((self.N - freq + 0.5) / (freq + 0.5) + 1)
 
     def search(self, query_terms: list[str],
@@ -50,7 +60,7 @@ class BM25:
             return []
         scores: defaultdict[int, float] = defaultdict(float)
 
-        for term in query_terms:
+        for term in tqdm(query_terms, desc="Searching index..."):
             # Unknown word: no chunk has it, and reading a missing key
             # of a defaultdict would create an empty entry
             if term not in self.idf:
@@ -68,3 +78,16 @@ class BM25:
         # --- Best scores first, keep the top_k ---
         ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
         return ranked[:top_k]
+
+    def save(self, output_dir: str) -> None:
+        """Method that saves indexed info on the hardrive
+        for later retrieval"""
+        data_model = BM25Data(k1=self.k1, b=self.b, avgdl=self.avgdl,
+                              N=self.N, doc_lengths=self.doc_lengths,
+                              idf=self.idf, inverted_index=self.inverted_index)
+        data_model.model_dump_json()
+        with open(output_dir + "/bm25.json", "w") as f:
+            f.write(data_model.model_dump_json(indent=2))
+
+    # - To Do!!
+    # Load saved index function!!

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, DefaultDict
 import uuid
 
 from pydantic import BaseModel, Field
@@ -150,4 +150,4 @@ class BM25Data(BaseModel):
     doc_lengths: list[int]
 
     idf: dict[str, float]
-    inverted_index: dict[str, tuple[int, int]]
+    inverted_index: DefaultDict[str, list[tuple[int, int]]]

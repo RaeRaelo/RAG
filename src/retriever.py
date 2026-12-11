@@ -1,4 +1,3 @@
-import bm25s
 from pathlib import Path
 
 from src.models import ChunkList, MinimalSource
