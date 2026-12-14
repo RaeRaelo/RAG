@@ -1,4 +1,5 @@
 import math
+from pathlib import Path
 
 from tqdm import tqdm
 from collections import defaultdict, Counter
@@ -30,9 +31,7 @@ class BM25:
             # Count term frequencies in this document
             term_freq = Counter(tokens)
 
-            for term, tf in tqdm(term_freq.items(),
-                                 desc="Calculating doc_freq and "
-                                 "inverted_index..."):
+            for term, tf in term_freq.items():
                 self.doc_freq[term] += 1
                 self.inverted_index[term].append((doc_id, tf))
 
@@ -86,8 +85,18 @@ class BM25:
                               N=self.N, doc_lengths=self.doc_lengths,
                               idf=self.idf, inverted_index=self.inverted_index)
         data_model.model_dump_json()
-        with open(output_dir + "/bm25.json", "w") as f:
-            f.write(data_model.model_dump_json(indent=2))
+        with open(Path(output_dir) / "bm25.json", "w", encoding="utf-8") as f:
+            f.write(data_model.model_dump_json())
 
-    # - To Do!!
-    # Load saved index function!!
+    def load(self, input_dir: str) -> None:
+        saved_data = BM25Data.model_validate_json(Path
+                                                  (input_dir + "/bm25.json"
+                                                   ).read_text())
+        self.k1 = saved_data.k1
+        self.b = saved_data.b
+        self.avgdl = saved_data.avgdl
+        self.N = saved_data.N
+        self.doc_lengths = saved_data.doc_lengths
+        self.idf = saved_data.idf
+        self.inverted_index = saved_data.inverted_index
+        print("[SUCCESS] - Data has been loaded!")
