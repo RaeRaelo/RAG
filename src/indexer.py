@@ -85,4 +85,4 @@ class Indexer:
         """
         output_dir.mkdir(parents=True, exist_ok=True)
         # bm25s saves several files, so it gets its own subfolder
-        
+        retriever.save(output_dir)

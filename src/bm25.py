@@ -1,6 +1,7 @@
 import math
 from pathlib import Path
 
+
 from tqdm import tqdm
 from collections import defaultdict, Counter
 
@@ -25,7 +26,8 @@ class BM25:
     def index(self, corpus_tokens: list[list[str]]) -> None:
         """Build the BM25 index in memory from a list of documents."""
         for doc_id, tokens in tqdm(enumerate(corpus_tokens),
-                                   desc="Unpacking Corpus..."):
+                                   desc="Unpacking Corpus...",
+                                   total=len(corpus_tokens)):
             self.doc_lengths.append(len(tokens))
 
             # Count term frequencies in this document
@@ -59,7 +61,7 @@ class BM25:
             return []
         scores: defaultdict[int, float] = defaultdict(float)
 
-        for term in tqdm(query_terms, desc="Searching index..."):
+        for term in query_terms:
             # Unknown word: no chunk has it, and reading a missing key
             # of a defaultdict would create an empty entry
             if term not in self.idf:
@@ -78,25 +80,24 @@ class BM25:
         ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)
         return ranked[:top_k]
 
-    def save(self, output_dir: str) -> None:
+    def save(self, output_dir: Path) -> None:
         """Method that saves indexed info on the hardrive
         for later retrieval"""
         data_model = BM25Data(k1=self.k1, b=self.b, avgdl=self.avgdl,
                               N=self.N, doc_lengths=self.doc_lengths,
                               idf=self.idf, inverted_index=self.inverted_index)
-        data_model.model_dump_json()
-        with open(Path(output_dir) / "bm25.json", "w", encoding="utf-8") as f:
+        with open(output_dir / "bm25.json", "w", encoding="utf-8") as f:
             f.write(data_model.model_dump_json())
 
-    def load(self, input_dir: str) -> None:
-        saved_data = BM25Data.model_validate_json(Path
-                                                  (input_dir + "/bm25.json"
-                                                   ).read_text())
-        self.k1 = saved_data.k1
-        self.b = saved_data.b
-        self.avgdl = saved_data.avgdl
-        self.N = saved_data.N
-        self.doc_lengths = saved_data.doc_lengths
-        self.idf = saved_data.idf
-        self.inverted_index = saved_data.inverted_index
-        print("[SUCCESS] - Data has been loaded!")
+    @classmethod
+    def load(cls, input_dir: Path) -> "BM25":
+        bm25_file = input_dir
+        saved_data = BM25Data.model_validate_json(
+            bm25_file.read_text(encoding="utf-8"))
+        bm25 = cls(saved_data.k1, saved_data.b)
+        bm25.doc_lengths = saved_data.doc_lengths
+        bm25.avgdl = saved_data.avgdl
+        bm25.N = saved_data.N
+        bm25.idf = saved_data.idf
+        bm25.inverted_index = saved_data.inverted_index
+        return bm25
