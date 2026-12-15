@@ -1,3 +1,5 @@
+"""Text tokenization helpers for indexing and searching."""
+
 import re
 
 

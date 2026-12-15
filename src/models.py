@@ -1,3 +1,5 @@
+"""Pydantic models shared by RAG indexing, retrieval, and evaluation."""
+
 from typing import List, DefaultDict
 import uuid
 
@@ -140,7 +142,17 @@ class ChunkList(BaseModel):
 
 
 class BM25Data(BaseModel):
-    """Saves the relevant data from BM25"""
+    """Serializable data required to save and restore a BM25 index.
+
+    Attributes:
+        k1: Saturation parameter for term frequency.
+        b: Document-length normalization parameter.
+        avgdl: Average number of tokens per indexed document.
+        N: Number of documents in the corpus.
+        doc_lengths: Number of tokens in each document.
+        idf: Inverse document frequencies for indexed terms.
+        inverted_index: Terms mapped to document IDs and term frequencies.
+    """
     k1: float
     b: float
     avgdl: float

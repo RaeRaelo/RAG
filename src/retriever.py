@@ -1,12 +1,30 @@
+"""Loading and searching the persisted BM25 retrieval index."""
+
 from pathlib import Path
 
-from src.models import ChunkList, MinimalSource
+from src.models import ChunkList, MinimalSource, MinimalSearchResults, StudentSearchResults
 from src.tokenizer import simple_tokenizer
 from src.bm25 import BM25
 
 
 class Retriever:
+    """Load processed chunks and retrieve their most relevant BM25 matches.
+
+    Attributes:
+        chunks: Corpus chunks indexed in the same order as the BM25 documents.
+        index: Loaded BM25 index used to score tokenized queries.
+    """
     def __init__(self, processed_dir: str = "data/processed") -> None:
+        """Load the persisted chunk list and BM25 index.
+
+        Args:
+            processed_dir: Directory containing ``chunks.json`` and
+                ``bm25.json``.
+
+        Raises:
+            FileNotFoundError: If the directory is missing or the persisted
+                data is invalid.
+        """
         try:
             chunk_path = (Path(processed_dir) / "chunks.json").read_text(
                 encoding="utf-8")
@@ -18,12 +36,23 @@ class Retriever:
                 f"[ERROR] No valid index found: {e}") from e
 
     def search(self, query: str, k: int) -> list[MinimalSource]:
+        """Retrieve the top matching corpus sources for a query.
+
+        Args:
+            query: Natural-language text to tokenize and search.
+            k: Maximum number of sources to return.
+
+        Returns:
+            Matching sources ordered from highest to lowest relevance.
+        """
         min_sources: list[MinimalSource] = []
         if k <= 0 or not query.strip():
             return []
         tokenized_query = simple_tokenizer(query)
-        for results in self.index.search(tokenized_query, k):
-            result, scores = results
+        for position, scores in self.index.search(tokenized_query, k):
             min_sources.append(
-                MinimalSource(**self.chunks[result].model_dump()))
+                MinimalSource(**self.chunks[position].model_dump()))
         return min_sources
+
+    def search_dataset(self, queries: list[MinimalSearchResults], k: int) -> StudentSearchResults:
+        #To be continued 

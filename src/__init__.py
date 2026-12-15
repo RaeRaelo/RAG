@@ -1,0 +1,1 @@
+"""Core package for the RAG corpus indexing and retrieval application."""

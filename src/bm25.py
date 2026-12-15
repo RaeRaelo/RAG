@@ -1,6 +1,7 @@
+"""BM25 indexing and retrieval for an already-tokenized document corpus."""
+
 import math
 from pathlib import Path
-
 
 from tqdm import tqdm
 from collections import defaultdict, Counter
@@ -9,7 +10,30 @@ from src.models import BM25Data
 
 
 class BM25:
+    """Custom implementation of BM25.
+
+    The corpus must be supplied in already-tokenized form. The resulting
+    inverted index supports BM25 TF-IDF scoring and can be saved for later
+    retrieval.
+
+    Attributes:
+        k1: Saturation parameter for term frequency.
+        b: Parameter controlling document-length normalization.
+        doc_lengths: Number of tokens in each indexed document.
+        avgdl: Average number of tokens per indexed document.
+        doc_freq: Number of documents containing each term.
+        inverted_index: Terms mapped to document IDs and term frequencies.
+        N: Number of documents in the corpus.
+        idf: Inverse document frequencies for indexed terms.
+    """
     def __init__(self, k1: float = 1.2, b: float = 0.75) -> None:
+        """Initialize an empty BM25 index.
+
+        Args:
+            k1: Saturation parameter for term frequency. Higher values reduce
+                the effect of repeated occurrences within a document.
+            b: Document-length normalization parameter between zero and one.
+        """
         # Saturation knob to avoid repetition
         self.k1 = k1
         # Length Normalization knob
@@ -24,7 +48,15 @@ class BM25:
         self.idf: dict[str, float] = {}
 
     def index(self, corpus_tokens: list[list[str]]) -> None:
-        """Build the BM25 index in memory from a list of documents."""
+        """Build the BM25 index in memory from a list of documents.
+
+        Args:
+            corpus_tokens: The corpus in document order, with each document
+                represented by a list of tokens.
+
+        Raises:
+            ValueError: If the corpus is empty or contains no tokens.
+        """
         for doc_id, tokens in tqdm(enumerate(corpus_tokens),
                                    desc="Unpacking Corpus...",
                                    total=len(corpus_tokens)):
@@ -81,8 +113,14 @@ class BM25:
         return ranked[:top_k]
 
     def save(self, output_dir: Path) -> None:
-        """Method that saves indexed info on the hardrive
-        for later retrieval"""
+        """Save the indexed data to disk for later retrieval.
+
+        Args:
+            output_dir: Directory where ``bm25.json`` will be written.
+
+        Raises:
+            OSError: If the index file cannot be written.
+        """
         data_model = BM25Data(k1=self.k1, b=self.b, avgdl=self.avgdl,
                               N=self.N, doc_lengths=self.doc_lengths,
                               idf=self.idf, inverted_index=self.inverted_index)
@@ -91,6 +129,18 @@ class BM25:
 
     @classmethod
     def load(cls, input_dir: Path) -> "BM25":
+        """Load a BM25 index from a JSON file on disk.
+
+        Args:
+            input_dir: Path to the saved ``bm25.json`` file.
+
+        Returns:
+            A BM25 instance initialized with the saved index data.
+
+        Raises:
+            OSError: If the saved index file cannot be read.
+            ValueError: If the saved JSON is invalid or cannot be validated.
+        """
         bm25_file = input_dir
         saved_data = BM25Data.model_validate_json(
             bm25_file.read_text(encoding="utf-8"))

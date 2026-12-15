@@ -1,3 +1,5 @@
+"""Corpus indexing and persistence for the BM25 retriever."""
+
 from pathlib import Path
 
 from tqdm import tqdm
@@ -84,5 +86,4 @@ class Indexer:
             OSError: If the index files cannot be written.
         """
         output_dir.mkdir(parents=True, exist_ok=True)
-        # bm25s saves several files, so it gets its own subfolder
         retriever.save(output_dir)

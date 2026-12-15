@@ -1,3 +1,5 @@
+"""Corpus file discovery and chunking for supported source formats."""
+
 from pathlib import Path
 from abc import ABC, abstractmethod
 
