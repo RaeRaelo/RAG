@@ -59,8 +59,6 @@ class Retriever:
 
     def search_dataset(self, queries: list[UnansweredQuestion],
                        k: int) -> StudentSearchResults:
-        if not queries:
-            raise ValueError("[ERROR] Unanswered Question list is empty")
         answered_q: list[MinimalSearchResults] = []
         for query in tqdm(queries, desc="Searching Dataset", unit="question"):
             answered_q.append(
