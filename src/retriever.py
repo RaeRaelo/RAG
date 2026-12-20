@@ -2,9 +2,12 @@
 
 from pathlib import Path
 
-from src.models import ChunkList, MinimalSource, MinimalSearchResults, StudentSearchResults
+from src.models import (ChunkList, MinimalSource, MinimalSearchResults,
+                        StudentSearchResults, UnansweredQuestion)
 from src.tokenizer import simple_tokenizer
 from src.bm25 import BM25
+
+from tqdm import tqdm
 
 
 class Retriever:
@@ -54,5 +57,17 @@ class Retriever:
                 MinimalSource(**self.chunks[position].model_dump()))
         return min_sources
 
-    def search_dataset(self, queries: list[MinimalSearchResults], k: int) -> StudentSearchResults:
-        #To be continued 
+    def search_dataset(self, queries: list[UnansweredQuestion],
+                       k: int) -> StudentSearchResults:
+        if not queries:
+            raise ValueError("[ERROR] Unanswered Question list is empty")
+        answered_q: list[MinimalSearchResults] = []
+        for query in tqdm(queries, desc="Searching Dataset", unit="question"):
+            answered_q.append(
+                MinimalSearchResults(
+                    retrieved_sources=self.search(query.question, k),
+                    question=query.question,
+                    question_id=query.question_id,
+                )
+            )
+        return StudentSearchResults(search_results=answered_q, k=k)
