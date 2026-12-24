@@ -36,7 +36,7 @@ class Retriever:
             self.index = BM25.load(Path(processed_dir) / "bm25.json")
         except (OSError, ValueError) as e:
             raise FileNotFoundError(
-                f"[ERROR] No valid index found: {e}") from e
+                f"No valid index found: {e}") from e
 
     def search(self, query: str, k: int) -> list[MinimalSource]:
         """Retrieve the top matching corpus sources for a query.
