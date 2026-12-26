@@ -3,8 +3,9 @@ from pathlib import Path
 
 from src.indexer import Indexer
 from src.retriever import Retriever
-from src.models import MinimalSource, RagDataset
+from src.models import MinimalSource, RagDataset, StudentSearchResults
 from src.io_utils import save_model, load_model
+from src.evaluator import evaluate
 
 
 class RagCLI:
@@ -20,30 +21,40 @@ class RagCLI:
         except (ValueError, OSError, TypeError) as e:
             print(f"[ERROR] Error Indexing: {e}")
 
-    def search(self, query: str, k: int) -> list[MinimalSource]:
+    def search(self, query: str, k: int,
+               processed_dir: str = "data/processed") -> list[MinimalSource]:
         try:
-            if not query.strip():
-                raise ValueError("Query cannot be empty")
-            if k <= 0:
-                raise ValueError("k > 0")
-            m_retriever = Retriever()
+            if not isinstance(query, str) or not query.strip():
+                raise ValueError("Query cannot be empty and must be string")
+            if not isinstance(k, int) or k <= 0:
+                raise ValueError("k must but int and k > 0")
+            m_retriever = Retriever(processed_dir)
             top_k = m_retriever.search(query, k)
-        except (ValueError) as e:
+        except (ValueError, OSError) as e:
             print(f"[Error] {e}")
             return []
         return top_k
 
     def search_dataset(self, dataset_path: str, k: int,
-                       save_directory: str) -> None:
+                       save_directory: str,
+                       processed_dir: str = "data/processed") -> None:
         try:
-            p_dataset_path = Path(dataset_path)
-            p_save_dir = Path(save_directory)
             if k <= 0:
                 raise ValueError("k > 0")
-            m_retriever = Retriever()
+            p_dataset_path = Path(dataset_path)
+            p_save_dir = Path(save_directory)
+            m_retriever = Retriever(processed_dir)
             unquestions = load_model(p_dataset_path, RagDataset)
             s_q = m_retriever.search_dataset(unquestions.rag_questions, k)
             output_path = p_save_dir / p_dataset_path.name
             save_model(s_q, output_path)
+            print(f"[SUCCESS] {len(s_q.search_results)}"
+                  f" Results saved in {output_path}")
         except (ValueError, OSError, TypeError) as e:
             print(f"[ERROR]: {e}")
+
+    # def evaluate(self, result_path: str, dataset_path: str,
+    #              ks: list[int]) -> list[int, float]:
+    #     try:
+    #         results = load_model(Path(result_path), StudentSearchResults)
+    #         dataset = load_model(Path(dataset_path), RagDataset)
