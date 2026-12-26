@@ -3,8 +3,8 @@ from pathlib import Path
 
 from src.indexer import Indexer
 from src.retriever import Retriever
-from src.models import MinimalSource
-
+from src.models import MinimalSource, RagDataset
+from src.io_utils import save_model, load_model
 
 
 class RagCLI:
@@ -33,5 +33,17 @@ class RagCLI:
             return []
         return top_k
 
-    def search_dataset(self, dataset_path: Path)
-    #to be continued
+    def search_dataset(self, dataset_path: str, k: int,
+                       save_directory: str) -> None:
+        try:
+            p_dataset_path = Path(dataset_path)
+            p_save_dir = Path(save_directory)
+            if k <= 0:
+                raise ValueError("k > 0")
+            m_retriever = Retriever()
+            unquestions = load_model(p_dataset_path, RagDataset)
+            s_q = m_retriever.search_dataset(unquestions.rag_questions, k)
+            output_path = p_save_dir / p_dataset_path.name
+            save_model(s_q, output_path)
+        except (ValueError, OSError, TypeError) as e:
+            print(f"[ERROR]: {e}")
