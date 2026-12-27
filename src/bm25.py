@@ -125,7 +125,7 @@ class BM25:
                               N=self.N, doc_lengths=self.doc_lengths,
                               idf=self.idf, inverted_index=self.inverted_index)
         with open(output_dir / "bm25.json", "w", encoding="utf-8") as f:
-            f.write(data_model.model_dump_json())
+            f.write(data_model.model_dump_json(indent=2))
 
     @classmethod
     def load(cls, input_dir: Path) -> "BM25":

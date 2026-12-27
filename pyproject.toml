@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
+    "accelerate>=1.15.0",
     "dotenv>=0.9.9",
     "fire>=0.7.1",
     "flake8>=7.4.1",
@@ -12,5 +13,7 @@ dependencies = [
     "mypy>=2.3.1",
     "pip>=26.2.1",
     "pydantic>=2.13.5",
+    "torch>=2.14.1",
     "tqdm>=4.70.1",
+    "transformers>=5.20.2",
 ]

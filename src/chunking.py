@@ -196,7 +196,7 @@ class CorpusChunker:
             Every chunk of every file, in file order.
         """
         chunks: list[Chunk] = []
-        for file in tqdm(self.find_files(), desc="Chunking"):
+        for file in tqdm(self.find_files(), desc="Chunking", unit="file"):
             try:
                 text = file.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):

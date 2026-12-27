@@ -44,7 +44,7 @@ class Indexer:
         chunks = self.chunker.collect_chunks()
         # --- Stage 2: tokenize each chunk's text, in chunk order ---
         token_list: list[list[str]] = []
-        for chunk in tqdm(chunks):
+        for chunk in tqdm(chunks, desc="Tokenizing", unit="Chunk"):
             token_list.append(simple_tokenizer(chunk.text))
         # --- Stage 3: build the BM25 index from the tokens ---
         bm25_obj = BM25()
