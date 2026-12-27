@@ -53,8 +53,15 @@ class RagCLI:
         except (ValueError, OSError, TypeError) as e:
             print(f"[ERROR]: {e}")
 
-    # def evaluate(self, result_path: str, dataset_path: str,
-    #              ks: list[int]) -> list[int, float]:
-    #     try:
-    #         results = load_model(Path(result_path), StudentSearchResults)
-    #         dataset = load_model(Path(dataset_path), RagDataset)
+    def evaluate(self, result_path: str,
+                 dataset_path: str) -> dict[int, float]:
+        try:
+            results = load_model(Path(result_path), StudentSearchResults)
+            dataset = load_model(Path(dataset_path), RagDataset)
+            return evaluate(
+                results=results,
+                dataset=dataset,
+                ks=list(range(1, len(results.search_results) + 1)))
+        except (ValueError, OSError, TypeError) as e:
+            print(f"[ERROR]: {e}")
+            return {}
